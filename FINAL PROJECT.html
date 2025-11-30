@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Library Management System</title>
+  <style>
+    :root {
+      --primary: #1e88e5;
+      --bg: #f7f9fc;
+      --text: #1f2a44;
+      --muted: #6b7a99;
+      --card: #ffffff;
+      --danger: #e53935;
+      --success: #2e7d32;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; background: var(--bg); color: var(--text); }
+    header { background: var(--primary); color: #fff; padding: 16px 20px; }
+    header h1 { margin: 0; font-size: 20px; }
+    nav { background: #145ea8; color: #eaf3ff; padding: 8px 12px; display: flex; gap: 12px; flex-wrap: wrap; }
+    nav a { color: #eaf3ff; text-decoration: none; padding: 8px 10px; border-radius: 6px; }
+    nav a.active, nav a:hover { background: rgba(255,255,255,0.15); }
+    .container { padding: 20px; max-width: 1100px; margin: 0 auto; }
+    .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+    .card { background: var(--card); border: 1px solid #e6ecf5; border-radius: 10px; padding: 16px; }
+    .card h3 { margin: 0 0 10px; font-size: 16px; }
+    label { display: block; margin: 10px 0 6px; font-size: 14px; color: var(--muted); }
+    input, select { width: 100%; padding: 10px; border: 1px solid #d9e2ee; border-radius: 8px; font-size: 14px; background: #fff; }
+    button { appearance: none; border: 0; background: var(--primary); color: #fff; padding: 10px 14px; border-radius: 8px; cursor: pointer; font-size: 14px; }
+    button.secondary { background: #607d8b; }
+    button.danger { background: var(--danger); }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    .flex { display: flex; gap: 10px; flex-wrap: wrap; }
+    .right { margin-left: auto; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { text-align: left; padding: 10px; border-bottom: 1px solid #eef2f7; font-size: 14px; }
+    th { color: var(--muted); background: #f3f7fd; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; background: #e3f2fd; color: #0b66c3; }
+    .badge.out { background: #ffebee; color: #c62828; }
+    .alert { padding: 10px 12px; border-radius: 8px; margin-bottom: 12px; font-size: 14px; }
+    .alert.success { background: #e8f5e9; color: var(--success); border: 1px solid #c8e6c9; }
+    .alert.error { background: #ffebee; color: var(--danger); border: 1px solid #ffcdd2; }
+    footer { text-align: center; color: var(--muted); font-size: 12px; padding: 24px 12px; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Library Management System</h1>
+  </header>
+
+  <nav>
+    <a href="#dashboard" class="active" data-view="dashboard">Dashboard</a>
+    <a href="#books" data-view="books">Books</a>
+    <a href="#members" data-view="members">Members</a>
+    <a href="#issue" data-view="issue">Issue/Return</a>
+    <span class="right"></span>
+    <a href="#login" data-view="login">Login</a>
+  </nav>
+
+  <div class="container">
+
+    <div id="alerts"></div>
+
+    <!-- Dashboard -->
+    <section id="view-dashboard" class="grid">
+      <div class="card">
+        <h3>Quick Stats</h3>
+        <div class="grid">
+          <div class="card">
+            <div>Total Books</div>
+            <h3 id="stat-total-books">0</h3>
+          </div>
+          <div class="card">
+            <div>Available</div>
+            <h3 id="stat-available">0</h3>
+          </div>
+          <div class="card">
+            <div>Issued</div>
+            <h3 id="stat-issued">0</h3>
+          </div>
+          <div class="card">
+            <div>Members</div>
+            <h3 id="stat-members">0</h3>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Search</h3>
+        <div class="flex">
+          <input id="search" type="search" placeholder="Search by title, author, or ISBN" />
+          <button id="btn-search">Search</button>
+        </div>
+        <div class="table-wrap" style="margin-top:12px;">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>ISBN</th>
+                <th>Title</th>
+                <th>Author</th>
+                <th>Category</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="search-results">
+              <tr><td colspan="6">No results yet.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Books -->
+    <section id="view-books" class="hidden">
+      <div class="grid">
+        <div class="card">
+          <h3>Add Book</h3>
+          <form id="form-add-book">
+            <label for="isbn">ISBN</label>
+            <input id="isbn" required />
+            <label for="title">Title</label>
+            <input id="title" required />
+            <label for="author">Author</label>
+            <input id="author" required />
+            <label for="category">Category</label>
+            <select id="category">
+              <option>Fiction</option>
+              <option>Technology</option>
+              <option>Science</option>
+              <option>History</option>
+              <option>Other</option>
+            </select>
+            <div class="flex" style="margin-top:10px;">
+              <button type="submit">Add Book</button>
+              <button type="reset" class="secondary">Clear</button>
+            </div>
+          </form>
+        </div>
+        <div class="card">
+          <h3>Books List</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>ISBN</th>
+                  <th>Title</th>
+                  <th>Author</th>
+                  <th>Category</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="books-table"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Members -->
+    <section id="view-members" class="hidden">
+      <div class="grid">
+        <div class="card">
+          <h3>Add Member</h3>
+          <form id="form-add-member">
+            <label for="mid">Member ID</label>
+            <input id="mid" required />
+            <label for="mname">Full Name</label>
+            <input id="mname" required />
+            <label for="mphone">Phone</label>
+            <input id="mphone" />
+            <label for="memail">Email</label>
+            <input id="memail" type="email" />
+            <div class="flex" style="margin-top:10px;">
+              <button type="submit">Add Member</button>
+              <button type="reset" class="secondary">Clear</button>
+            </div>
+          </form>
+        </div>
+        <div class="card">
+          <h3>Members List</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>ID</th>
+                  <th>Name</th>
+                  <th>Phone</th>
+                  <th>Email</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="members-table"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Issue/Return -->
+    <section id="view-issue" class="hidden">
+      <div class="grid">
+        <div class="card">
+          <h3>Issue Book</h3>
+          <form id="form-issue">
+            <label for="issue-isbn">ISBN</label>
+            <input id="issue-isbn" required />
+            <label for="issue-mid">Member ID</label>
+            <input id="issue-mid" required />
+            <div class="flex" style="margin-top:10px;">
+              <button type="submit">Issue</button>
+            </div>
+          </form>
+        </div>
+        <div class="card">
+          <h3>Return Book</h3>
+          <form id="form-return">
+            <label for="return-isbn">ISBN</label>
+            <input id="return-isbn" required />
+            <div class="flex" style="margin-top:10px;">
+              <button type="submit" class="danger">Return</button>
+            </div>
+          </form>
+        </div>
+        <div class="card">
+          <h3>Issued Records</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>ISBN</th>
+                  <th>Title</th>
+                  <th>Member</th>
+                  <th>Issued On</th>
+                </tr>
+              </thead>
+              <tbody id="issued-table"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Login (placeholder UI) -->
+    <section id="view-login" class="hidden">
+      <div class="grid">
+        <div class="card">
+          <h3>Login</h3>
+          <form id="form-login">
+            <label for="uname">Username</label>
+            <input id="uname" required />
+            <label for="upass">Password</label>
+            <input id="upass" type="password" required />
+            <div class="flex" style="margin-top:10px;">
+              <button type="submit">Login</button>
+              <button type="button" class="secondary" id="btn-logout">Logout</button>
+            </div>
+          </form>
+          <p style="color:var(--muted); font-size:12px; margin-top:8px;">
+            This is a frontend-only demo login. Add real authentication on the server in production.
+          </p>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <footer>
+    © 2025 Library Management Demo
+  </footer>
+
+  <script>
+    // Simple state with localStorage persistence
+    const store = {
+      key: 'lms-demo-v1',
+      data: { books: [], members: [], issued: [], user: null },
+      load() {
+        try { const s = localStorage.getItem(this.key); if (s) this.data = JSON.parse(s); } catch {}
+        renderAll();
+      },
+      save() { localStorage.setItem(this.key, JSON.stringify(this.data)); }
+    };
+
+    // Helpers
+    const el = (id) => document.getElementById(id);
+    const alertBox = el('alerts');
+    const showAlert = (msg, type='success') => {
+      const div = document.createElement('div');
+      div.className = 'alert ' + (type === 'error' ? 'error' : 'success');
+      div.textContent = msg;
+      alertBox.prepend(div);
+      setTimeout(() => div.remove(), 3000);
+    };
+
+    // Navigation
+    const views = ['dashboard','books','members','issue','login'];
+    const showView = (name) => {
+      views.forEach(v => {
+        el('view-' + v).classList.toggle('hidden', v !== name);
+        document.querySelectorAll('nav a[data-view]').forEach(a => {
+          if (a.dataset.view === name) a.classList.add('active'); else a.classList.remove('active');
+        });
+      });
+    };
+    document.querySelectorAll('nav a[data-view]').forEach(a => {
+      a.addEventListener('click', (e) => {
+        e.preventDefault();
+        showView(a.dataset.view);
+      });
+    });
+
+    // Rendering
+    function renderStats() {
+      const { books, issued, members } = store.data;
+      el('stat-total-books').textContent = books.length;
+      el('stat-issued').textContent = issued.length;
+      el('stat-members').textContent = members.length;
+      const available = books.filter(b => !issued.find(i => i.isbn === b.isbn)).length;
+      el('stat-available').textContent = available;
+    }
+
+    function renderBooks() {
+      const tbody = el('books-table');
+      const { books, issued } = store.data;
+      tbody.innerHTML = '';
+      books.forEach((b, i) => {
+        const isOut = issued.find(it => it.isbn === b.isbn);
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${i+1}</td>
+          <td>${b.isbn}</td>
+          <td>${b.title}</td>
+          <td>${b.author}</td>
+          <td>${b.category}</td>
+          <td><span class="badge ${isOut ? 'out':''}">${isOut ? 'Issued':'Available'}</span></td>
+          <td>
+            <button data-del="${b.isbn}" class="danger">Delete</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+      tbody.querySelectorAll('button[data-del]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const isbn = btn.getAttribute('data-del');
+          store.data.books = store.data.books.filter(b => b.isbn !== isbn);
+          store.data.issued = store.data.issued.filter(i => i.isbn !== isbn);
+          store.save();
+          renderAll();
+          showAlert('Book removed');
+        });
+      });
+    }
+
+    function renderMembers() {
+      const tbody = el('members-table');
+      const { members } = store.data;
+      tbody.innerHTML = '';
+      members.forEach((m, i) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${i+1}</td>
+          <td>${m.id}</td>
+          <td>${m.name}</td>
+          <td>${m.phone || '-'}</td>
+          <td>${m.email || '-'}</td>
+          <td><button data-del="${m.id}" class="danger">Delete</button></td>
+        `;
+        tbody.appendChild(tr);
+      });
+      tbody.querySelectorAll('button[data-del]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-del');
+          // Prevent delete if member has issued books
+          const hasIssues = store.data.issued.some(i => i.memberId === id);
+          if (hasIssues) { showAlert('Cannot delete: member has issued books', 'error'); return; }
+          store.data.members = store.data.members.filter(m => m.id !== id);
+          store.save();
+          renderAll();
+          showAlert('Member removed');
+        });
+      });
+    }
+
+    function renderIssued() {
+      const tbody = el('issued-table');
+      const { issued, books, members } = store.data;
+      tbody.innerHTML = '';
+      issued.forEach((it, i) => {
+        const book = books.find(b => b.isbn === it.isbn);
+        const member = members.find(m => m.id === it.memberId);
+        const title = book ? book.title : '(Deleted)';
+        const name = member ? member.name : '(Unknown)';
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${i+1}</td>
+          <td>${it.isbn}</td>
+          <td>${title}</td>
+          <td>${name}</td>
+          <td>${new Date(it.date).toLocaleDateString()}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderSearch() {
+      const tbody = el('search-results');
+      const q = el('search').value.trim().toLowerCase();
+      const { books, issued } = store.data;
+      const matched = q ? books.filter(b =>
+        b.isbn.toLowerCase().includes(q) ||
+        b.title.toLowerCase().includes(q) ||
+        b.author.toLowerCase().includes(q)
+      ) : [];
+      tbody.innerHTML = '';
+      if (matched.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6">No results.</td></tr>';
+        return;
+      }
+      matched.forEach((b, i) => {
+        const isOut = issued.find(it => it.isbn === b.isbn);
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${i+1}</td>
+          <td>${b.isbn}</td>
+          <td>${b.title}</td>
+          <td>${b.author}</td>
+          <td>${b.category}</td>
+          <td><span class="badge ${isOut ? 'out':''}">${isOut ? 'Issued':'Available'}</span></td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderAll() {
+      renderStats();
+      renderBooks();
+      renderMembers();
+      renderIssued();
+      // keep dashboard visible by default
+    }
+
+    // Forms
+    el('form-add-book').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const isbn = el('isbn').value.trim();
+      const title = el('title').value.trim();
+      const author = el('author').value.trim();
+      const category = el('category').value;
+      if (!isbn || !title || !author) { showAlert('Please fill all required book fields', 'error'); return; }
+      if (store.data.books.some(b => b.isbn === isbn)) { showAlert('ISBN already exists', 'error'); return; }
+      store.data.books.push({ isbn, title, author, category });
+      store.save();
+      e.target.reset();
+      renderAll();
+      showAlert('Book added');
+    });
+
+    el('form-add-member').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const id = el('mid').value.trim();
+      const name = el('mname').value.trim();
+      const phone = el('mphone').value.trim();
+      const email = el('memail').value.trim();
+      if (!id || !name) { showAlert('Member ID and Name are required', 'error'); return; }
+      if (store.data.members.some(m => m.id === id)) { showAlert('Member ID exists', 'error'); return; }
+      store.data.members.push({ id, name, phone, email });
+      store.save();
+      e.target.reset();
+      renderAll();
+      showAlert('Member added');
+    });
+
+    el('form-issue').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const isbn = el('issue-isbn').value.trim();
+      const memberId = el('issue-mid').value.trim();
+      const book = store.data.books.find(b => b.isbn === isbn);
+      const member = store.data.members.find(m => m.id === memberId);
+      if (!book) { showAlert('Book not found', 'error'); return; }
+      if (!member) { showAlert('Member not found', 'error'); return; }
+      if (store.data.issued.some(i => i.isbn === isbn)) { showAlert('Book already issued', 'error'); return; }
+      store.data.issued.push({ isbn, memberId, date: new Date().toISOString() });
+      store.save();
+      e.target.reset();
+      renderAll();
+      showAlert('Book issued');
+    });
+
+    el('form-return').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const isbn = el('return-isbn').value.trim();
+      const before = store.data.issued.length;
+      store.data.issued = store.data.issued.filter(i => i.isbn !== isbn);
+      store.save();
+      const after = store.data.issued.length;
+      e.target.reset();
+      renderAll();
+      if (after < before) showAlert('Book returned'); else showAlert('No issued record for this ISBN', 'error');
+    });
+
+    el('btn-search').addEventListener('click', renderSearch);
+    el('search').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); renderSearch(); } });
+
+    // Fake login (frontend only)
+    el('form-login').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const uname = el('uname').value.trim();
+      const upass = el('upass').value.trim();
+      if (!uname || !upass) { showAlert('Enter username and password', 'error'); return; }
+      store.data.user = { name: uname };
+      store.save();
+      showAlert('Logged in');
+    });
+    el('btn-logout').addEventListener('click', () => {
+      store.data.user = null;
+      store.save();
+      showAlert('Logged out');
+    });
+
+    // Init
+    showView('dashboard');
+    store.load();
+  </script>
+</body>
+</html>
